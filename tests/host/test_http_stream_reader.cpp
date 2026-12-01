@@ -266,6 +266,27 @@ int main() {
         CHECK(contains(r.lastError(), "Video URL not provided"));
     }
 
+    // --- 8c. Aborts keep working after the status line: B must stay alive
+    // while the container probe reads (a slow P2P start used to look frozen
+    // with the abort check dropped after open()'s first wait). ---
+    {
+        ScriptedServer server([](int fd) {
+            sendAll(fd, "HTTP/1.1 200 OK\r\nContent-Type: video/x-matroska\r\nContent-Length: 99999999\r\n\r\n");
+            // ...then send nothing: the body never arrives.
+        });
+        CHECK(server.start());
+        HttpStreamReader r("127.0.0.1", server.port(), "/x");
+        r.setStartupTimeoutSeconds(2);
+        int polls = 0;
+        // First wait (status line) gets the server's header block; the second
+        // wait (first body byte) aborts.
+        r.setAbortCheck([&polls] { return polls++ > 0; });
+        CHECK(r.open());
+        uint8_t buf[16];
+        CHECK_EQ(r.read(buf, sizeof(buf)), 0); // aborted, not an error/timeout
+        CHECK(r.cancelled());
+    }
+
     // --- 9. Connecting to nothing at all still fails fast with its own message. ---
     {
         int port;

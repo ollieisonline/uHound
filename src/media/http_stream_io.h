@@ -34,6 +34,10 @@ public:
     // open(). Defaults keep the plain 15 s, non-cancellable wait.
     void setStartupTimeoutSeconds(int seconds) { reader_.setStartupTimeoutSeconds(seconds); }
     void setAbortCheck(std::function<bool()> abortCheck) { reader_.setAbortCheck(std::move(abortCheck)); }
+    // Drop the abort check again: Player::play detaches it before demuxing
+    // moves onto the decode thread, because the check calls back into the
+    // main thread's input polling and must not run from there.
+    void clearAbortCheck() { reader_.setAbortCheck(std::function<bool()>()); }
     // True when open() failed because the abort check ended the wait (the user
     // backed out) rather than because anything went wrong.
     bool cancelled() const { return reader_.cancelled(); }

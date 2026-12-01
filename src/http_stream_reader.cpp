@@ -305,7 +305,14 @@ bool HttpStreamReader::open() {
     const double waitedSeconds =
         std::chrono::duration<double>(std::chrono::steady_clock::now() - waitStart).count();
     wait_seconds_ = DEFAULT_TIMEOUT_SECONDS;
-    wait_abortable_ = false;
+    // Keep honoring the abort check after the startup wait. Everything the
+    // container probe does later (probesize bytes flowing through read(),
+    // and the Cues seek reopening the GET at the END of the file -- the last
+    // torrent piece, often not downloaded on a cold start) also goes through
+    // fillSockBuf(), and with aborts dropped there a slow P2P start made the
+    // app look frozen with B dead for minutes. The caller detaches the check
+    // before demuxing moves onto another thread (see Player::play).
+    wait_abortable_ = (bool)abort_check_;
     if (!gotStatusLine) {
         if (cancelled_) {
             last_error_ = "cancelled while waiting for the server to start the stream";
