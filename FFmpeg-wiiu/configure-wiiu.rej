@@ -1,0 +1,12 @@
+--- configure-wiiu
++++ configure-wiiu
+@@ -17,7 +17,7 @@
+ --disable-doc \
+ --disable-everything \
+---enable-decoder=mpeg4,h264_wiiu,aac,ac3,mp3 \
+---enable-demuxer=mov,h264 \
++--enable-decoder=mpeg4,h264_wiiu,aac,ac3,mp3,eac3,dca,flac,opus \
++--enable-demuxer=mov,h264,mp3,matroska,avi \
+ --enable-bsf=h264_mp4toannexb \
+ --enable-filter=rotate,transpose \
+ --enable-protocol=file \

@@ -140,6 +140,12 @@ PlayResult Player::play(const std::string& host, int port, const std::string& pa
     Decoder decoder;
     decoder.setAllowUnalignedGeometry(options.allowUnalignedVideoGeometry);
     if (!decoder.open(io.avioContext())) {
+        // The abort check stays live through the whole container probe (see
+        // HttpStreamReader::open), so a B press here is a cancel, not an error.
+        if (io.cancelled()) {
+            OSReport("Ufin: stream cancelled while probing the container\n");
+            return PlayResult::Stopped;
+        }
         last_error_ = "Decoder::open failed: " + std::string(decoder.lastError());
         return PlayResult::Error;
     }
@@ -151,6 +157,21 @@ PlayResult Player::play(const std::string& host, int port, const std::string& pa
         last_error_ = "stream has neither video nor audio we can decode";
         decoder.close();
         return PlayResult::Error;
+    }
+
+    // A seekable input (Hound serves whole files with byte ranges) can
+    // start at the requested offset directly; a Jellyfin transcode can't
+    // and instead gets restarted by the caller with StartTimeTicks baked
+    // into the URL, so startOffsetSeconds is 0 there and this does nothing.
+    // With original timestamps kept in the file, itemPositionFromStreamTime
+    // below already maps stream time straight onto item position.
+    if (options.startOffsetSeconds > 0.0 && io.inputSeekable()) {
+        if (decoder.seekTo(options.startOffsetSeconds)) {
+            OSReport("Ufin: input seeked to the requested start %.1fs\n", options.startOffsetSeconds);
+        } else {
+            OSReport("Ufin: seek to the requested start %.1fs failed -- playing from the top\n",
+                     options.startOffsetSeconds);
+        }
     }
 
     OSReport("Ufin: player.cpp built %s %s (H.264 reorder + diagnostics)\n", __DATE__, __TIME__);
@@ -276,6 +297,12 @@ PlayResult Player::play(const std::string& host, int port, const std::string& pa
         reorderReady.clear();
     };
     if (hasVideo) OSReport("Ufin: video reorder depth %u\n", (unsigned)reorder.depth());
+
+    // All main-thread reads through the AVIO layer are done (open, probe,
+    // the optional start-offset seek): detach the abort check before the
+    // decode thread starts demuxing, since it calls into main-thread input
+    // polling and must not run from there.
+    io.clearAbortCheck();
 
     OSReport("Ufin: DBG starting decode thread\n");
     std::thread decodeThread([&]() {
