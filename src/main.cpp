@@ -980,7 +980,7 @@ struct UpdateWorker {
 };
 static UpdateWorker g_update;
 
-static int updateWorkerMain(int, const char**) {
+static int updateWorkerMain(int, void*) {
     https::Options options;
     options.timeoutSeconds = 8;
     options.cancelled = [] { return g_update.cancel.load(); };
