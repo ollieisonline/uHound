@@ -1,6 +1,12 @@
 # Build output
 /Backup/
-/FFmpeg-wiiu/
+# FFmpeg-wiiu is vendored in the repo (CMake links straight from the tree),
+# but not its object/dependency droppings -- the static libs and config.h
+# are wanted, the thousands of .o files are not.
+/FFmpeg-wiiu/**/*.o
+/FFmpeg-wiiu/**/*.d
+/ffmpeg-wiiu/**/*.o
+/ffmpeg-wiiu/**/*.d
 /build/
 *.rpx
 *.elf

@@ -14,10 +14,43 @@ endif()
 
 project(uhound CXX C)
 
-# FFmpeg (built from FFmpeg-wiiu, see configure-wiiu) installs here --
-# confirmed by actually running the build, not a guess.
-include_directories("$ENV{DEVKITPRO}/portlibs/ppc/include")
-link_directories("$ENV{DEVKITPRO}/portlibs/ppc/lib")
+# FFmpeg: prefer a vendored FFmpeg-wiiu build tree in the repo root over the
+# portlibs install. The tree must be configured AND built (./configure-wiiu
+# && make); its per-library static libs are picked up straight from the
+# source layout (libavformat/libavformat.a etc.), so 'make install' is not
+# needed and the old portlibs copy can't shadow it.
+set(UHOUND_FFMPEG_TREE "")
+foreach(_cand "${CMAKE_SOURCE_DIR}/FFmpeg-wiiu" "${CMAKE_SOURCE_DIR}/ffmpeg-wiiu")
+    if(EXISTS "${_cand}/config.h")
+        set(UHOUND_FFMPEG_TREE "${_cand}")
+        break()
+    endif()
+endforeach()
+
+if(UHOUND_FFMPEG_TREE)
+    message(STATUS "FFmpeg: using in-repo tree ${UHOUND_FFMPEG_TREE}")
+    file(READ "${UHOUND_FFMPEG_TREE}/config.h" _ffmpeg_cfg)
+    if(NOT _ffmpeg_cfg MATCHES "#define CONFIG_MATROSKA_DEMUXER 1")
+        message(WARNING "${UHOUND_FFMPEG_TREE} was built WITHOUT the matroska demuxer -- "
+                "MKV streams will fail. Apply patches/ffmpeg-wiiu-mkv.patch to its "
+                "configure-wiiu, then rerun ./configure-wiiu && make inside it.")
+    endif()
+    include_directories("${UHOUND_FFMPEG_TREE}")
+    foreach(_lib avformat avcodec swresample swscale avutil)
+        if(NOT EXISTS "${UHOUND_FFMPEG_TREE}/lib${_lib}/lib${_lib}.a")
+            message(FATAL_ERROR "${UHOUND_FFMPEG_TREE} has config.h but is not built: "
+                    "lib${_lib}/lib${_lib}.a is missing. Run './configure-wiiu && make' "
+                    "inside that folder first.")
+        endif()
+        link_directories("${UHOUND_FFMPEG_TREE}/lib${_lib}")
+    endforeach()
+else()
+    # FFmpeg (built from FFmpeg-wiiu, see configure-wiiu) installs here --
+    # confirmed by actually running the build, not a guess.
+    message(STATUS "FFmpeg: no in-repo tree found, using the portlibs install")
+    include_directories("$ENV{DEVKITPRO}/portlibs/ppc/include")
+    link_directories("$ENV{DEVKITPRO}/portlibs/ppc/lib")
+endif()
 
 # SDL2 (wiiu-sdl2, installed via dkp-pacman) -- devkitPro's convention for
 # Wii U-specific portlibs is a separate "wiiu" folder, distinct from the
