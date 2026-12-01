@@ -162,6 +162,13 @@ bool Decoder::open(AVIOContext* avioCtx) {
     fmt_ctx_->probesize = 2 * 1024 * 1024;
     fmt_ctx_->max_analyze_duration = AV_TIME_BASE;
 
+    // Self-check: is the matroska demuxer actually compiled into the FFmpeg
+    // this app was linked against? This reads the runtime demuxer list, so a
+    // MISSING here means the linked libavformat.a predates the patched
+    // configure-wiiu -- editing the configure script alone rebuilds nothing.
+    OSReport("Ufin: matroska demuxer %s\n",
+             av_find_input_format("matroska") ? "present" : "MISSING in this FFmpeg build");
+
     // The filename argument is only used by FFmpeg for format-guessing
     // hints when no custom IO is attached -- since pb is already set,
     // a non-null placeholder is enough; format detection here happens
