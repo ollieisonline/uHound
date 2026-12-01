@@ -131,7 +131,7 @@ Delete the outputs first:
 ```sh
 cd /path/to/ufin
 mkdir -p build && cd build
-cmake ..
+/opt/devkitpro/portlibs/wiiu/bin/powerpc-eabi-cmake ..
 rm -f ufin.rpx ufin.elf ufin.wuhb
 make
 cd .. && tools/check_wiiu_build.sh      # expect: OK: no thread-local storage in the build

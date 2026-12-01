@@ -4,7 +4,13 @@ if(NOT DEFINED ENV{DEVKITPRO})
     message(FATAL_ERROR "DEVKITPRO env var not set -- did the devkitPro installer add it? Restart your terminal after installing.")
 endif()
 
-set(CMAKE_TOOLCHAIN_FILE "$ENV{DEVKITPRO}/wut/share/wut.toolchain.cmake")
+# The cross-toolchain must be chosen on the command line: devkitPro's
+# powerpc-eabi-cmake wrapper passes its own (a plain set() here would shadow
+# it and break CMake's compiler checks). Only fall back to wut's legacy
+# toolchain file when plain cmake was used and nothing else chose one.
+if(NOT DEFINED CMAKE_TOOLCHAIN_FILE)
+    set(CMAKE_TOOLCHAIN_FILE "$ENV{DEVKITPRO}/wut/share/wut.toolchain.cmake")
+endif()
 
 project(uhound CXX C)
 

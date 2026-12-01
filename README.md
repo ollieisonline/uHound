@@ -73,7 +73,7 @@ The Wii U's hardware decoder (`h264_wiiu` from [FFmpeg-wiiu](https://github.com/
 3. Put `glslcompiler.elf` from [CafeGLSL](https://github.com/Exzap/CafeGLSL/releases) in `tools/`, then:
 
    ```sh
-   mkdir build && cd build && cmake .. && make
+   mkdir build && cd build && /opt/devkitpro/portlibs/wiiu/bin/powerpc-eabi-cmake .. && make
    ```
 
 `tools/check_wiiu_build.sh` checks the objects for thread-local storage, which the RPX format can't hold.
